@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Thanksgiving Typing Game — Space Coach</title>
+<style>
+  :root{
+    --bg:#fffaf1;
+    --ink:#1f2937;
+    --accent:#b45309;
+    --good:#16a34a;
+    --bad:#dc2626;
+    --card:#fff;
+    --muted:#6b7280;
+  }
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:linear-gradient(180deg,#fffaf1, #fff5e6 45%, #ffeacd 100%);
+    color:var(--ink);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+    display:flex; align-items:center; justify-content:center;
+  }
+  .wrap{
+    width:min(900px,95vw);
+    padding:20px;
+  }
+  .card{
+    background:var(--card);
+    border:2px solid #f3d4a6;
+    border-radius:20px;
+    box-shadow:0 8px 22px rgba(0,0,0,.06);
+    padding:20px;
+  }
+  header{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    margin-bottom:8px;
+  }
+  .title{
+    font-weight:800; letter-spacing:.3px; display:flex; gap:10px; align-items:center;
+    font-size:clamp(20px,3.2vw,28px);
+  }
+  .title .emoji{font-size:1.2em}
+  .sub{
+    color:var(--muted); font-size:.95rem;
+  }
+  .bar{
+    height:12px; background:#ffe7c2; border-radius:999px; overflow:hidden; margin:8px 0 16px;
+  }
+  .bar > div{
+    height:100%; width:0; background:linear-gradient(90deg,#f59e0b,#f97316);
+    transition:width .4s ease;
+  }
+
+  .stage{
+    display:grid; grid-template-columns:1fr; gap:14px; margin-top:8px;
+  }
+  .stats{
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:.98rem;
+  }
+  .pill{
+    background:#fff3dd; border:1px solid #ffd9a8; padding:6px 10px; border-radius:999px;
+  }
+
+  .prompt{
+    font-size:clamp(24px,5.4vw,46px);
+    text-align:center; font-weight:800; letter-spacing:.5px;
+    padding:14px 10px; border-radius:18px; border:2px dashed #f7c77a; background:#fffdf7;
+  }
+
+  .inputRow{
+    display:flex; gap:10px; flex-wrap:wrap; justify-content:center;
+  }
+  input[type="text"]{
+    width:min(680px,90vw);
+    font-size:clamp(20px,4.8vw,34px);
+    padding:14px 16px;
+    border-radius:14px; border:2px solid #e8e8e8; outline: none;
+    box-shadow: inset 0 1px 0 rgba(0,0,0,.04);
+  }
+  input[type="text"]:focus{border-color:#f59e0b; box-shadow:0 0 0 4px #fde7c6}
+
+  .btn{
+    font-size:clamp(16px,3.2vw,18px);
+    padding:12px 16px; border-radius:12px; border:none; cursor:pointer; font-weight:700;
+  }
+  .btn.primary{ background:#f59e0b; color:#222; }
+  .btn.primary:disabled{ opacity:.6; cursor:not-allowed;}
+  .btn.ghost{ background:#fff3dd; color:#7a4b07; border:1px solid #f6c782; }
+
+  .hint{
+    min-height:28px;
+    text-align:center; font-size:clamp(16px,3.2vw,18px);
+  }
+  .hint.good{ color:var(--good); font-weight:700;}
+  .hint.bad{ color:var(--bad); font-weight:700;}
+  .tiny{ color:var(--muted); font-size:.9rem; text-align:center;}
+
+  .badges{
+    display:flex; gap:8px; justify-content:center; flex-wrap:wrap;
+  }
+  .badge{
+    background:#fff3dd; border:1px solid #f6c782; border-radius:999px; padding:6px 12px; font-weight:700;
+  }
+
+  .leaf{
+    position:fixed; top:-40px; font-size:clamp(18px,4.5vw,28px); pointer-events:none; animation:fall linear forwards;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,.15));
+  }
+  @keyframes fall{
+    0%{ transform: translateY(-40px) rotate(0deg); opacity:1}
+    100%{ transform: translateY(110vh) rotate(540deg); opacity:.9}
+  }
+
+  .center{text-align:center}
+
+  .footerRow{
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:10px;
+  }
+  .toggle{
+    display:inline-flex; gap:8px; align-items:center; cursor:pointer; user-select:none;
+  }
+  .toggle input{ width:18px; height:18px }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="region" aria-label="Thanksgiving Typing Game">
+      <header>
+        <div class="title"><span class="emoji">🦃</span> Thanksgiving Typing — Space Coach</div>
+        <div class="sub" id="subline">3 Levels · 5 Rounds Each · Practice spaces between words</div>
+      </header>
+
+      <div class="bar" aria-hidden="true"><div id="progress"></div></div>
+
+      <div class="stats">
+        <div class="pill" id="levelPill">Level 1 · One word</div>
+        <div class="pill" id="roundPill">Round 1 of 5</div>
+        <div class="pill" id="scorePill">Stars: 0</div>
+      </div>
+
+      <div class="stage" id="stage">
+        <!-- Prompt -->
+        <div class="prompt" id="prompt">Press Start to begin</div>
+
+        <!-- Input row -->
+        <div class="inputRow">
+          <input id="answer" type="text" inputmode="latin" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Type the words here" disabled />
+          <button class="btn primary" id="checkBtn" disabled>Check ✓</button>
+          <button class="btn ghost" id="nextBtn" disabled>Next ▶</button>
+        </div>
+
+        <!-- Hints -->
+        <div class="hint" id="hint"></div>
+        <div class="tiny">Tips: One space between words · No extra spaces at the start or end · Enter key also checks</div>
+
+        <!-- Start / Continue -->
+        <div class="center" style="margin-top:6px">
+          <button class="btn primary" id="startBtn">Start Game</button>
+        </div>
+
+        <!-- Badges -->
+        <div class="badges" id="badges" aria-live="polite"></div>
+      </div>
+
+      <div class="footerRow">
+        <label class="toggle" title="Turn on sound">
+          <input type="checkbox" id="soundToggle" />
+          <span>Sound</span>
+        </label>
+        <div class="tiny">Made for 1st grade · Works offline</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ------- WORD LISTS (Thanksgiving-themed) -------
+  const L1_SINGLE = [
+    "turkey","pie","corn","gravy","rolls","yams","bread","cider","acorn","feast","leaf","pumpkin","cranberry","brown","orange","parade"
+  ];
+  const L2_DOUBLE = [
+    "pumpkin pie","cranberry sauce","mashed potatoes","apple cider","family dinner","baked turkey","fall leaves","warm rolls","sweet yams","table manners","sharing time","thankful hearts"
+  ];
+  const L3_PHRASES = [
+    "happy turkey day","we are thankful","pass the gravy","time to share","bake the pies","watch the parade",
+    "stir the soup","set the table","gobble gobble gobble","friends and family","play touch football","color the leaves",
+    "save room for pie","please pass rolls","I love cranberry sauce"
+  ];
+
+  // Utility: sample N unique items from an array (without modifying original)
+  function sample(array, n){
+    const pool = array.slice();
+    const out = [];
+    while(out.length < n && pool.length){
+      const i = Math.floor(Math.random()*pool.length);
+      out.push(pool.splice(i,1)[0]);
+    }
+    return out;
+  }
+
+  // Audio (simple beeps via WebAudio)
+  let audioCtx = null;
+  function beep(freq=880, dur=0.08){
+    if(!document.getElementById("soundToggle").checked) return;
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type="square"; o.frequency.value=freq;
+    g.gain.value=0.04; o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+dur);
+  }
+
+  // Falling leaves celebration
+  const LEAVES = ["🍁","🍂","🧡","🦃"];
+  function celebrate(count=16){
+    for(let i=0;i<count;i++){
+      const el = document.createElement("div");
+      el.className="leaf";
+      el.textContent = LEAVES[Math.floor(Math.random()*LEAVES.length)];
+      el.style.left = Math.random()*100 + "vw";
+      el.style.animationDuration = (3 + Math.random()*2) + "s";
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(), 5200);
+    }
+  }
+
+  // DOM refs
+  const promptEl = document.getElementById("prompt");
+  const answerEl = document.getElementById("answer");
+  const checkBtn = document.getElementById("checkBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const startBtn = document.getElementById("startBtn");
+  const hintEl = document.getElementById("hint");
+  const badgesEl = document.getElementById("badges");
+  const progressEl = document.getElementById("progress");
+  const levelPill = document.getElementById("levelPill");
+  const roundPill = document.getElementById("roundPill");
+  const scorePill = document.getElementById("scorePill");
+
+  // Game state
+  let level = 1;
+  let round = 0;
+  const maxRounds = 5;
+  let listForLevel = [];   // active list of prompts for current level (length 5)
+  let currentPrompt = "";
+  let stars = 0;
+
+  function levelName(n){
+    if(n===1) return "Level 1 · One word";
+    if(n===2) return "Level 2 · Two words";
+    return "Level 3 · Three+ words";
+  }
+
+  function loadLevel(n){
+    level = n; round = 0; listForLevel = [];
+    if(level===1) listForLevel = sample(L1_SINGLE, maxRounds);
+    if(level===2) listForLevel = sample(L2_DOUBLE, maxRounds);
+    if(level===3) listForLevel = sample(L3_PHRASES, maxRounds);
+    levelPill.textContent = levelName(level);
+    updateProgress();
+    badgesEl.innerHTML = "";
+  }
+
+  function updateProgress(){
+    const totalSteps = 3*maxRounds;
+    const currentStep = (level-1)*maxRounds + round;
+    progressEl.style.width = `${Math.round(100*currentStep/totalSteps)}%`;
+    roundPill.textContent = `Round ${Math.max(1, round)} of ${maxRounds}`;
+    scorePill.textContent = `Stars: ${stars}`;
+  }
+
+  function nextRound(){
+    hintEl.textContent = ""; hintEl.className = "hint";
+    if(round >= maxRounds){
+      // level complete
+      badgesEl.insertAdjacentHTML("beforeend", `<div class="badge">🏅 ${levelName(level)} — Completed!</div>`);
+      celebrate(24);
+      beep(1200,.12); setTimeout(()=>beep(900,.12),140); setTimeout(()=>beep(600,.12),280);
+      if(level < 3){
+        // move to next level
+        setTimeout(()=>{
+          loadLevel(level+1);
+          promptNext();
+        }, 600);
+      } else {
+        // game complete
+        setTimeout(()=>{
+          promptEl.textContent = "You finished all levels! Happy Thanksgiving! 🎉";
+          answerEl.value = ""; answerEl.disabled = true;
+          checkBtn.disabled = true; nextBtn.disabled = true;
+        }, 400);
+      }
+      return;
+    }
+    currentPrompt = listForLevel[round];
+    round += 1;
+    promptEl.textContent = currentPrompt;
+    answerEl.value = "";
+    answerEl.disabled = false;
+    checkBtn.disabled = true;
+    nextBtn.disabled = true;
+    answerEl.focus();
+    updateProgress();
+  }
+
+  function promptNext(){
+    nextRound();
+  }
+
+  function normalizeSpaces(s){ return s.trim().replace(/\s+/g,' '); }
+
+  function checkAnswer(){
+    const expected = currentPrompt;
+    const typedRaw = answerEl.value;
+    const typed = typedRaw; // keep raw for detailed checks
+    const expWords = expected.split(' ');
+    const needsSpaces = expWords.length - 1; // number of spaces expected between words
+
+    const exactOK = typedRaw === expected || typedRaw.toLowerCase() === expected.toLowerCase();
+
+    // Begin feedback logic
+    if(exactOK){
+      success();
+      return;
+    }
+
+    // Detect leading/trailing spaces
+    if(/^\s+|\s+$/.test(typedRaw)){
+      setHint("No extra space at the start or end.", false);
+      beep(330,.08);
+      return;
+    }
+
+    // Too many spaces between words?
+    if(/\s{2,}/.test(typedRaw)){
+      setHint("Just one space between words.", false);
+      beep(330,.08);
+      return;
+    }
+
+    const typedCollapsedLower = normalizeSpaces(typedRaw).toLowerCase();
+    const expectedLower = expected.toLowerCase();
+
+    // Missing all spaces when we expect them
+    if(needsSpaces > 0 && !typedRaw.includes(' ')){
+      setHint("Add spaces between the words. Tap the spacebar once.", false);
+      beep(330,.08);
+      return;
+    }
+
+    // Level 1: they added a space but shouldn't
+    if(level===1 && typedRaw.includes(' ')){
+      setHint("No spaces needed for one word.", false);
+      beep(330,.08);
+      return;
+    }
+
+    // Letters correct but capitalization differs — allow it but coach spaces already handled above
+    if(typedCollapsedLower === expectedLower){
+      // Only way to get here: capitalization differs (OK) OR they used extra capitalization (OK)
+      // But we didn't pass exactOK earlier because of case; treat as success (we're not testing case in 1st grade)
+      success();
+      return;
+    }
+
+    // Close but not right
+    if(expectedLower.startsWith(typedCollapsedLower)){
+      setHint("Keep going… you're close!", false);
+      beep(330,.08);
+      return;
+    }
+
+    setHint("Try again. Look carefully at each word and space.", false);
+    beep(330,.08);
+  }
+
+  function success(){
+    setHint("Great job! ✓", true);
+    stars += 1;
+    updateProgress();
+    celebrate(8);
+    beep(880,.09); setTimeout(()=>beep(1040,.09),120);
+    nextBtn.disabled = false;
+    checkBtn.disabled = true;
+    answerEl.disabled = true;
+  }
+
+  function setHint(msg, good){
+    hintEl.textContent = msg;
+    hintEl.className = good ? "hint good" : "hint bad";
+  }
+
+  // --- Event wiring ---
+  answerEl.addEventListener("input", () => {
+    checkBtn.disabled = (answerEl.value.trim()==="");
+    // live mini-coach for spaces (only for multi-word prompts)
+    const needsSpaces = currentPrompt.split(' ').length - 1;
+    if(needsSpaces>0 && answerEl.value && !answerEl.value.includes(' ')){
+      hintEl.textContent = "Remember: one space between words.";
+      hintEl.className = "hint bad";
+    } else if(answerEl.value && /\s{2,}/.test(answerEl.value)){
+      hintEl.textContent = "Just one space between words.";
+      hintEl.className = "hint bad";
+    } else {
+      if(hintEl.className!=="hint good") { hintEl.textContent=""; hintEl.className="hint"; }
+    }
+  });
+
+  answerEl.addEventListener("keydown", (e)=>{
+    if(e.key==="Enter"){
+      e.preventDefault();
+      if(!checkBtn.disabled) checkAnswer();
+    }
+  });
+
+  checkBtn.addEventListener("click", checkAnswer);
+  nextBtn.addEventListener("click", promptNext);
+
+  startBtn.addEventListener("click", ()=>{
+    stars = 0;
+    loadLevel(1);
+    promptNext();
+    startBtn.disabled = true;
+    startBtn.textContent = "Good luck!";
+  });
+
+  // Keyboard focus helpers for accessibility
+  window.addEventListener("load", ()=> startBtn.focus());
+})();
+</script>
+</body>
+</html>
